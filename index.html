@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#161F40" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>BISA RANCAGE — Mitra (Sukang &amp; Suteh)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-white: #FFFFFF;
+      --bg-warm: #F0F7FF;
+      --sogan: #377CFD;
+      --sogan-dark: #1C2F74;
+      --espresso: #161F40;
+      --ink: #111833;
+      --muted: #4E5D78;
+      --hairline: #DCEBFA;
+      --verified: #2E7D32;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #EEF5FC;
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    .hero-batik {
+      background-color: #161F40;
+      background-image:
+        radial-gradient(circle at 85% 20%, rgba(55, 124, 253, 0.42), transparent 55%),
+        radial-gradient(circle at 15% 90%, rgba(144, 254, 255, 0.14), transparent 45%),
+        url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2373C2FB' stroke-width='1.1' opacity='0.24'%3E%3Cellipse cx='24' cy='12' rx='6.5' ry='10.5'/%3E%3Cellipse cx='24' cy='36' rx='6.5' ry='10.5'/%3E%3Cellipse cx='12' cy='24' rx='10.5' ry='6.5'/%3E%3Cellipse cx='36' cy='24' rx='10.5' ry='6.5'/%3E%3Ccircle cx='24' cy='24' r='2.5' fill='%2373C2FB'/%3E%3C/g%3E%3C/svg%3E"),
+        linear-gradient(135deg, #161F40 0%, #1C2F74 100%);
+      background-size: auto, auto, 42px 42px, auto;
+    }
+
+    .app-canvas {
+      background-color: #FFFFFF;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 768px) {
+      .app-canvas {
+        max-width: 780px;
+        margin: 0 auto;
+        box-shadow: 0 0 40px rgba(22, 31, 64, 0.08);
+      }
+    }
+
+    input[type="range"] {
+      accent-color: #377CFD;
+    }
+
+    .leaflet-container {
+      z-index: 10;
+      font-family: inherit;
+    }
+
+    .pulse-dot {
+      animation: pulseDot 1.6s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.5; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="app-canvas flex flex-col relative pb-20">
+    <!-- Curved Batik Sogan Partner Header -->
+    <header class="hero-batik text-white pt-4 pb-8 px-4 sm:px-6 rounded-b-[28px] relative">
+      <!-- PWA Install Pill -->
+      <div id="pwa-banner" class="mb-3.5 flex items-center justify-between gap-2 bg-white/10 backdrop-blur-sm rounded-full px-3.5 py-1.5 text-xs text-[#E0F4FF]">
+        <div class="flex items-center gap-1.5 truncate">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 text-[#73C2FB] shrink-0"></i>
+          <span class="truncate">Pasang pintasan <strong>Mitra BISA RANCAGE</strong> di layar HP</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-install-pwa" type="button" class="px-2.5 py-0.5 rounded-full bg-[#377CFD] hover:bg-[#1C2F74] text-white font-bold text-[11px]">
+            Pasang
+          </button>
+          <button id="btn-close-pwa" type="button" aria-label="Tutup banner PWA" class="p-0.5 text-white/70 hover:text-white">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Brand & Auth -->
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl sm:text-2xl font-black tracking-tight leading-none text-white">BISA RANCAGE</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#377CFD] text-white text-[11px] font-extrabold uppercase tracking-wider">Mitra</span>
+          </div>
+          <div id="header-partner-sub" class="text-xs text-[#A8D8FD] mt-1 font-medium">Kang Asep Supriatna (Sukang) • Dago, Bandung</div>
+        </div>
+
+        <button id="btn-otp-open" type="button" class="px-3 py-2 rounded-full text-xs font-bold bg-white/15 hover:bg-white/25 text-white flex items-center gap-1.5 shrink-0">
+          <i data-lucide="shield-check" class="w-4 h-4 text-[#6EE7B7]"></i>
+          <span id="partner-auth-label">Terverifikasi</span>
+        </button>
+      </div>
+
+      <!-- Online / Offline Status Pill + Today's Quick Stats -->
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-3 bg-white/10 backdrop-blur-sm rounded-2xl p-3.5">
+        <div class="flex items-center gap-3">
+          <button id="btn-toggle-online" type="button" class="relative w-14 h-8 rounded-full transition-colors flex items-center px-1 bg-[#2E7D32]" aria-label="Ubah status online">
+            <span id="online-knob" class="w-6 h-6 rounded-full bg-white shadow transform transition-transform translate-x-6"></span>
+          </button>
+          <div>
+            <div id="online-status-label" class="font-extrabold text-sm text-white flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#6EE7B7] pulse-dot"></span>
+              <span>Aktif Terima Order</span>
+            </div>
+            <div id="online-status-desc" class="text-xs text-[#A8D8FD]">Menerima pesanan sekitar Bandung &amp; Jatinangor</div>
+          </div>
+        </div>
+
+        <div class="text-right">
+          <div class="text-[11px] text-[#A8D8FD]">Pendapatan Hari Ini</div>
+          <div id="header-today-earning" class="text-lg font-black text-white leading-tight">Rp126.900</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Seamless White Canvas -->
+    <main class="flex-1 bg-white">
+      <!-- TAB 1: ORDERAN -->
+      <section id="tab-orders">
+        <!-- Offline Notice -->
+        <div id="offline-state" class="hidden px-4 sm:px-6 py-14 text-center space-y-3">
+          <div class="w-16 h-16 rounded-full bg-[#F0F7FF] text-[#4E5D78] flex items-center justify-center mx-auto">
+            <i data-lucide="moon" class="w-8 h-8"></i>
+          </div>
+          <h2 class="text-lg font-extrabold text-[#111833]">Anda Sedang Istirahat (Offline)</h2>
+          <p class="text-sm text-[#4E5D78] max-w-sm mx-auto">Aktifkan sakelar di atas untuk mulai menerima permintaan tugas dari pelanggan terdekat.</p>
+          <button id="btn-go-online-now" type="button" class="px-6 py-3 rounded-full bg-[#2E7D32] hover:bg-[#256628] text-white font-bold text-sm">
+            Aktifkan Sekarang
+          </button>
+        </div>
+
+        <!-- Incoming Order Queue View -->
+        <div id="incoming-order-view" class="px-4 sm:px-6 py-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#377CFD] pulse-dot"></span>
+              <h2 class="text-base font-extrabold text-[#111833]">Orderan Masuk</h2>
+            </div>
+            <span id="order-queue-count" class="text-xs font-bold px-3 py-1 rounded-full bg-[#F0F7FF] text-[#1C2F74]">3 order sekitar Anda</span>
+          </div>
+
+          <div id="incoming-card" class="space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-[#DCEBFA]">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                  <span id="inc-cat-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#F0F7FF] text-[#1C2F74]">Tugas Keahlian (+10%)</span>
+                  <span id="inc-tier-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#161F40] text-white">Mudah • 1–2 jam</span>
+                </div>
+                <h3 id="inc-task-name" class="text-xl font-black text-[#111833]"></h3>
+                <div id="inc-customer-info" class="text-sm text-[#4E5D78] mt-0.5"></div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-[#4E5D78]">Jarak</div>
+                <div id="inc-distance" class="text-base font-extrabold text-[#111833]"></div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-sm">
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="map-pin" class="w-4 h-4 text-[#377CFD] shrink-0 mt-1"></i>
+                <span id="inc-address" class="font-semibold text-[#111833]"></span>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="file-text" class="w-4 h-4 text-[#4E5D78] shrink-0 mt-1"></i>
+                <span id="inc-notes" class="text-[#4E5D78]"></span>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-[#F0F7FF] p-4 space-y-1.5 text-sm">
+              <div class="flex justify-between">
+                <span class="text-[#4E5D78]">Total Bayar Pelanggan</span>
+                <span id="inc-total-gmv" class="font-bold text-[#111833]"></span>
+              </div>
+              <div class="flex justify-between items-center pt-2 border-t border-[#DCEBFA]">
+                <span class="font-extrabold text-[#2E7D32]">Pendapatan Anda</span>
+                <span id="inc-partner-net" class="text-xl font-black text-[#2E7D32]"></span>
+              </div>
+            </div>
+
+            <!-- Counter-Offer Input Panel -->
+            <div id="counter-offer-panel" class="hidden rounded-2xl bg-[#F7FBFF] border border-[#377CFD]/40 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="partner-counter-slider" class="text-sm font-extrabold text-[#111833]">Ajukan Harga Balik Jasa</label>
+                <span id="partner-counter-display" class="text-xl font-black text-[#377CFD]">Rp0</span>
+              </div>
+              <input id="partner-counter-slider" type="range" min="10000" max="50000" step="1000" value="35000" class="w-full h-2 rounded-full cursor-pointer" />
+              <div class="flex justify-between text-xs text-[#4E5D78]">
+                <span>Pendapatan Anda: <strong id="counter-net-preview" class="text-[#2E7D32]">Rp0</strong></span>
+                <span id="counter-range-text"></span>
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button id="btn-cancel-counter" type="button" class="w-1/3 py-3 rounded-full bg-[#F0F7FF] text-[#4E5D78] font-bold text-sm">Batal</button>
+                <button id="btn-send-counter" type="button" class="w-2/3 py-3 rounded-full bg-[#377CFD] hover:bg-[#1C2F74] text-white font-extrabold text-sm">Kirim Harga Balik ke Pembeli</button>
+              </div>
+            </div>
+
+            <!-- Waiting for Buyer Approval -->
+            <div id="waiting-buyer-panel" class="hidden rounded-2xl bg-[#FEF3C7]/60 p-5 text-center space-y-3">
+              <div class="font-extrabold text-base text-[#92400E]">Menunggu Persetujuan Pembeli...</div>
+              <p id="waiting-buyer-desc" class="text-sm text-[#78350F]"></p>
+              <div class="flex flex-wrap justify-center gap-2 pt-2">
+                <button id="btn-sim-buyer-yes" type="button" class="px-4 py-2 rounded-full bg-[#2E7D32] text-white text-xs font-bold">
+                  Simulasi: Pembeli Setuju
+                </button>
+                <button id="btn-sim-buyer-no" type="button" class="px-4 py-2 rounded-full bg-[#FEF2F2] text-[#C62828] text-xs font-bold">
+                  Simulasi: Pembeli Menolak
+                </button>
+              </div>
+            </div>
+
+            <!-- Main 3 Partner Actions -->
+            <div id="incoming-action-buttons" class="space-y-2.5 pt-1">
+              <button id="btn-accept-order" type="button" class="w-full py-4 rounded-full bg-[#2E7D32] hover:bg-[#256628] text-white font-extrabold text-base flex items-center justify-center gap-2">
+                <i data-lucide="check" class="w-5 h-5"></i>
+                <span>Terima Order Ini</span>
+              </button>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-open-counter" type="button" class="py-3.5 rounded-full bg-[#F0F7FF] hover:bg-[#DCEBFA] text-[#1C2F74] font-extrabold text-sm">
+                  Ajukan Harga Balik
+                </button>
+                <button id="btn-reject-order" type="button" class="py-3.5 rounded-full bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#C62828] font-bold text-sm">
+                  Tolak Order
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Job View (Map + Chat OR Dedicated Proof Upload Screen) -->
+        <div id="active-job-view" class="hidden">
+          <!-- Stage 0 & 1: Live Map + Chat -->
+          <div id="active-map-stage">
+            <div class="relative">
+              <div id="partner-gps-map" style="height: 270px; width: 100%;"></div>
+              <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <div class="bg-white/95 backdrop-blur px-3.5 py-2 rounded-full shadow-md flex items-center gap-2 text-xs font-bold text-[#111833] pointer-events-auto">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#2E7D32] pulse-dot"></span>
+                  <span id="job-stage-pill">Menuju Lokasi Pelanggan</span>
+                </div>
+                <button id="btn-sim-drive" type="button" class="px-3 py-2 rounded-full bg-[#161F40] text-white shadow-md text-xs font-bold pointer-events-auto">
+                  Update Posisi GPS
+                </button>
+              </div>
+            </div>
+
+            <div class="px-4 sm:px-6 py-4 border-b border-[#DCEBFA] space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 id="active-job-title" class="text-lg font-black text-[#111833]"></h3>
+                  <p id="active-job-customer" class="text-sm text-[#4E5D78]"></p>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs text-[#4E5D78]">Pendapatan Anda</div>
+                  <div id="active-job-net" class="text-lg font-black text-[#2E7D32]"></div>
+                </div>
+              </div>
+
+              <button id="btn-advance-job-stage" type="button" class="w-full py-4 rounded-full bg-[#377CFD] hover:bg-[#1C2F74] text-white font-extrabold text-base flex items-center justify-center gap-2">
+                <i data-lucide="navigation" class="w-5 h-5"></i>
+                <span id="btn-advance-job-label">Saya Sudah Tiba &amp; Mulai Kerjakan</span>
+              </button>
+            </div>
+
+            <div class="px-4 sm:px-6 py-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="font-extrabold text-sm text-[#111833] flex items-center gap-1.5">
+                  <i data-lucide="message-circle" class="w-4 h-4 text-[#377CFD]"></i>
+                  <span>Live Chat Pelanggan</span>
+                </h4>
+                <span class="text-xs text-[#4E5D78]">GPS 2 Arah Aktif</span>
+              </div>
+
+              <div id="partner-chat-messages" class="h-44 overflow-y-auto bg-[#F0F7FF] rounded-2xl p-3.5 space-y-2.5"></div>
+              <div id="partner-quick-replies" class="flex flex-wrap gap-1.5"></div>
+
+              <form id="partner-chat-form" class="flex gap-2">
+                <input id="partner-chat-input" type="text" placeholder="Balas pesan pelanggan..." class="flex-1 px-4 py-3 rounded-full bg-[#F0F7FF] text-base focus:outline-none focus:ring-2 focus:ring-[#377CFD]" />
+                <button type="submit" class="px-5 py-3 rounded-full bg-[#161F40] text-white font-bold text-sm shrink-0">Kirim</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Stage 2: Dedicated Proof of Work Upload Interface (Sukang/Suteh) -->
+          <div id="proof-upload-view" class="hidden px-4 sm:px-6 py-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0F7FF] text-[#1C2F74] text-xs font-bold mb-1">
+                  Langkah Akhir Pengerjaan
+                </span>
+                <h3 class="text-xl font-black text-[#111833]">Unggah Bukti Pengerjaan Tugas</h3>
+              </div>
+              <button id="btn-back-to-job" type="button" class="text-xs font-bold text-[#4E5D78] hover:text-[#111833] underline">
+                Kembali
+              </button>
+            </div>
+
+            <div class="rounded-2xl bg-[#F0F7FF] p-4 flex items-center justify-between gap-3 text-sm">
+              <div>
+                <div id="proof-job-name" class="font-extrabold text-[#111833]"></div>
+                <div id="proof-job-cust" class="text-xs text-[#4E5D78]"></div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[11px] text-[#4E5D78]">Pendapatan Anda</div>
+                <div id="proof-job-net" class="font-black text-base text-[#2E7D32]"></div>
+              </div>
+            </div>
+
+            <form id="proof-upload-form" class="space-y-4">
+              <!-- Upload Area -->
+              <div class="rounded-2xl border-2 border-dashed border-[#C6E2FA] bg-[#F0F7FF]/60 p-5 text-center space-y-3">
+                <div id="proof-preview-wrap" class="hidden">
+                  <img id="proof-preview-img" alt="Pratinjau bukti pengerjaan tugas" class="max-h-56 mx-auto rounded-xl object-cover shadow-sm" />
+                  <div id="proof-file-label" class="text-xs font-bold text-[#2E7D32] mt-2"></div>
+                </div>
+
+                <div id="proof-placeholder" class="space-y-2 py-2">
+                  <div class="w-12 h-12 rounded-full bg-white text-[#377CFD] flex items-center justify-center mx-auto shadow-sm">
+                    <i data-lucide="camera" class="w-6 h-6"></i>
+                  </div>
+                  <div class="font-bold text-sm text-[#111833]">Ambil atau pilih foto hasil pekerjaan / struk</div>
+                  <p class="text-xs text-[#4E5D78]">Bukti foto melindungi Sukang/Suteh selama masa verifikasi 1 × 24 jam.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <label for="proof-file-input" class="cursor-pointer px-4 py-2.5 rounded-full bg-[#161F40] hover:bg-[#111833] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Pilih Foto Bukti</span>
+                  </label>
+                  <input id="proof-file-input" type="file" accept="image/*" class="hidden" />
+                  <button id="btn-use-demo-photo" type="button" class="px-4 py-2.5 rounded-full bg-white hover:bg-[#DCEBFA] text-[#1C2F74] text-xs font-bold border border-[#DCEBFA]">
+                    Gunakan Foto Contoh (Demo)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Completion Notes -->
+              <div>
+                <label for="proof-notes-input" class="block text-xs font-bold uppercase tracking-wider text-[#4E5D78] mb-1.5">Catatan Penyelesaian (Opsional)</label>
+                <textarea id="proof-notes-input" rows="2" placeholder="Contoh: Lampu kamar sudah diganti dan menyala normal, sudah dicek pelanggan." class="w-full px-4 py-3 rounded-2xl bg-[#F0F7FF] text-base focus:outline-none focus:ring-2 focus:ring-[#377CFD]"></textarea>
+              </div>
+
+              <!-- Confirmation Check -->
+              <label class="flex items-start gap-2.5 text-sm text-[#111833] cursor-pointer">
+                <input id="proof-confirm-check" type="checkbox" checked class="mt-1 w-4 h-4 accent-[#2E7D32]" />
+                <span>Saya menyatakan tugas telah dikerjakan sesuai SOP dan foto bukti yang diunggah adalah asli.</span>
+              </label>
+
+              <button type="submit" class="w-full py-4 rounded-full bg-[#2E7D32] hover:bg-[#256628] text-white font-extrabold text-base flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                <span>Kirim Bukti &amp; Selesaikan Tugas</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Stage 3: Job Completed & Proof Submitted -->
+          <div id="proof-done-view" class="hidden px-4 sm:px-6 py-8 text-center space-y-5">
+            <div class="w-16 h-16 rounded-full bg-[#ECFDF5] text-[#2E7D32] flex items-center justify-center mx-auto">
+              <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+            </div>
+            <div>
+              <h3 class="text-xl font-black text-[#111833]">Bukti Terkirim &amp; Tugas Selesai!</h3>
+              <p id="proof-done-desc" class="text-sm text-[#4E5D78] mt-1"></p>
+            </div>
+            <div id="proof-done-thumb-wrap" class="hidden">
+              <img id="proof-done-thumb" alt="Bukti terkirim" class="max-h-40 mx-auto rounded-2xl object-cover shadow-sm" />
+            </div>
+            <div class="space-y-2.5 pt-2">
+              <button id="btn-view-wallet-after-job" type="button" class="w-full py-3.5 rounded-full bg-[#161F40] text-white font-extrabold text-sm">
+                Lihat Dompet Gaji
+              </button>
+              <button id="btn-next-order-after-proof" type="button" class="w-full py-3.5 rounded-full bg-[#F0F7FF] hover:bg-[#DCEBFA] text-[#161F40] font-bold text-sm">
+                Kembali ke Antrean Order
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DOMPET GAJI -->
+      <section id="tab-wallet" class="hidden px-4 sm:px-6 py-5 space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-[#161F40] text-white p-5 space-y-2">
+            <div class="text-xs text-[#A8D8FD] font-semibold">Saldo Siap Tarik</div>
+            <div id="wallet-available" class="text-3xl font-black">Rp345.000</div>
+            <button id="btn-withdraw" type="button" class="mt-2 px-4 py-2 rounded-full bg-[#377CFD] hover:bg-[#1C2F74] text-white font-bold text-xs">
+              Tarik ke Rekening / E-Wallet
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-[#F0F7FF] p-5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#B45309]">Verifikasi 1 × 24 Jam</span>
+              <span id="wallet-countdown" class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]">23:59:59</span>
+            </div>
+            <div id="wallet-held" class="text-3xl font-black text-[#111833]">Rp126.900</div>
+            <p class="text-xs text-[#4E5D78]">Otomatis cair ke Saldo Siap Tarik setelah 1 × 24 jam atau saat pelanggan menekan Selesai.</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-base font-extrabold text-[#111833] mb-3">Rincian Pendapatan</h3>
+          <div id="wallet-history-list" class="divide-y divide-[#DCEBFA]"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PERATURAN SOP & CUSTOMER SERVICE -->
+      <section id="tab-sop" class="hidden px-4 sm:px-6 py-5 space-y-5">
+        <!-- Segmented Switcher inside SOP & CS tab -->
+        <div class="bg-[#F0F7FF] p-1 rounded-full grid grid-cols-2 gap-1">
+          <button id="subtab-sop" type="button" class="py-2.5 px-4 rounded-full text-sm font-bold transition text-center">
+            Peraturan SOP
+          </button>
+          <button id="subtab-cs" type="button" class="py-2.5 px-4 rounded-full text-sm font-bold transition text-center">
+            Customer Service
+          </button>
+        </div>
+
+        <!-- Sub-view A: Peraturan SOP Mitra -->
+        <div id="sop-content" class="space-y-4">
+          <div>
+            <h2 class="text-lg font-black text-[#111833]">Peraturan &amp; Standar SOP Mitra</h2>
+            <p class="text-sm text-[#4E5D78]">Wajib dipatuhi seluruh Sukang &amp; Suteh demi keamanan pelanggan dan keberlanjutan akun.</p>
+          </div>
+
+          <div class="divide-y divide-[#DCEBFA]">
+            <div class="py-3.5 flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-[#161F40] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <div>
+                <div class="font-extrabold text-sm text-[#111833]">Atribut Resmi &amp; Identitas Terverifikasi</div>
+                <p class="text-sm text-[#4E5D78] mt-0.5">Wajib mengenakan atribut operasional resmi (jaket/kaos &amp; lanyard) saat bertugas serta dilarang meminjamkan akun kepada orang lain.</p>
+              </div>
+            </div>
+
+            <div class="py-3.5 flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-[#161F40] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <div>
+                <div class="font-extrabold text-sm text-[#111833]">Etika Pelayanan, Privasi Kos &amp; Pendampingan Lansia</div>
+                <p class="text-sm text-[#4E5D78] mt-0.5">Bersikap sopan, tepat waktu, menjaga privasi ruang kos/rumah pelanggan, serta mengutamakan kesabaran dan keselamatan saat mendampingi lansia.</p>
+              </div>
+            </div>
+
+            <div class="py-3.5 flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-[#161F40] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <div>
+                <div class="font-extrabold text-sm text-[#111833]">Transaksi Nontunai &amp; Skema Bagi Hasil (Anti-Bypass)</div>
+                <p class="text-sm text-[#4E5D78] mt-0.5">Seluruh pembayaran wajib melalui QRIS / dompet digital di platform dengan skema 90% hak bersih mitra (potongan platform 10%) dan verifikasi Dompet Gaji 1 × 24 jam. Transaksi tunai di luar platform merupakan pelanggaran berat.</p>
+              </div>
+            </div>
+
+            <div class="py-3.5 flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-[#161F40] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">4</span>
+              <div>
+                <div class="font-extrabold text-sm text-[#111833]">Wajib Unggah Bukti Foto Pengerjaan</div>
+                <p class="text-sm text-[#4E5D78] mt-0.5">Setiap tugas yang selesai wajib disertai foto bukti hasil kerja atau struk belanja asli sebagai dasar verifikasi 1 × 24 jam.</p>
+              </div>
+            </div>
+
+            <div class="py-3.5 flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-[#C62828] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <div>
+                <div class="font-extrabold text-sm text-[#C62828]">Tugas Terlarang &amp; Sanksi Suspend</div>
+                <p class="text-sm text-[#4E5D78] mt-0.5">Dilarang menerima tugas ilegal, berbahaya, atau di luar lencana keahlian. Pelanggaran SOP yang terbukti akan dikenakan peringatan hingga <strong>sanksi suspend</strong> akun oleh Koordinator Lapangan.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-view B: Customer Service Mitra -->
+        <div id="cs-content" class="hidden space-y-5">
+          <div>
+            <h2 class="text-lg font-black text-[#111833]">Customer Service &amp; Bantuan Mitra</h2>
+            <p class="text-sm text-[#4E5D78]">Hubungi CS atau Koordinator Lapangan jika mengalami kendala saat bertugas.</p>
+          </div>
+
+          <!-- Quick CS Contact Info -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+            <div class="p-4 rounded-2xl bg-[#F0F7FF] flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-[#161F40] text-white flex items-center justify-center shrink-0">
+                <i data-lucide="headphones" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-extrabold text-[#111833]">CS Mitra BISA RANCAGE</div>
+                <div class="text-xs text-[#2E7D32] font-bold">Online • 06.00 – 22.00 WIB</div>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#F0F7FF] flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-[#377CFD] text-white flex items-center justify-center shrink-0">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-extrabold text-[#111833]">Koordinator Lapangan</div>
+                <div class="text-xs text-[#4E5D78]">Bantuan Darurat &amp; Sengketa SOP</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live CS Chat / Ticket Form -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-extrabold text-[#111833]">Chat Langsung dengan CS</h3>
+            <div id="cs-chat-box" class="h-44 overflow-y-auto bg-[#F0F7FF] rounded-2xl p-3.5 space-y-2.5"></div>
+
+            <div class="flex flex-wrap gap-1.5" id="cs-quick-topics">
+              <button type="button" data-cs="Pelanggan tidak merespons di lokasi" class="cs-topic-btn px-3 py-1.5 rounded-full bg-[#F0F7FF] hover:bg-[#DCEBFA] text-xs font-semibold text-[#161F40]">Pelanggan tidak merespons</button>
+              <button type="button" data-cs="Tanya status verifikasi Dompet Gaji 24 jam" class="cs-topic-btn px-3 py-1.5 rounded-full bg-[#F0F7FF] hover:bg-[#DCEBFA] text-xs font-semibold text-[#161F40]">Status Dompet Gaji</button>
+              <button type="button" data-cs="Bantuan mediasi komplain pelanggan" class="cs-topic-btn px-3 py-1.5 rounded-full bg-[#F0F7FF] hover:bg-[#DCEBFA] text-xs font-semibold text-[#161F40]">Mediasi Komplain</button>
+            </div>
+
+            <form id="cs-chat-form" class="flex gap-2">
+              <input id="cs-chat-input" type="text" placeholder="Tulis kendala Anda ke Customer Service..." class="flex-1 px-4 py-3 rounded-full bg-[#F0F7FF] text-base focus:outline-none focus:ring-2 focus:ring-[#377CFD]" />
+              <button type="submit" class="px-5 py-3 rounded-full bg-[#377CFD] hover:bg-[#1C2F74] text-white font-bold text-sm shrink-0">Kirim</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PROFIL MITRA & LENCANA -->
+      <section id="tab-profile" class="hidden px-4 sm:px-6 py-5 space-y-6">
+        <div class="flex items-center gap-4 pb-5 border-b border-[#DCEBFA]">
+          <div class="w-16 h-16 rounded-full bg-[#161F40] text-white flex items-center justify-center font-black text-xl shrink-0">AS</div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-xl font-black text-[#111833]">Kang Asep Supriatna</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#377CFD] text-white text-xs font-bold">Sukang</span>
+            </div>
+            <p class="text-sm text-[#4E5D78]">★ 4.9 • 142 tugas selesai • Dago, Kota Bandung</p>
+            <div class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#2E7D32]">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>Status Akun: Aktif &amp; Patuh SOP (Bebas Suspend)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3 pb-5 border-b border-[#DCEBFA]">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-[#4E5D78]">Verifikasi &amp; Perlindungan</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+            <div class="p-3.5 rounded-2xl bg-[#F0F7FF] flex items-center justify-between">
+              <span class="font-bold text-[#111833]">KTP / SKCK / SIM Terenkripsi</span>
+              <span class="text-xs font-bold text-[#2E7D32]">✓ Terverifikasi</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#F0F7FF] flex items-center justify-between">
+              <span class="font-bold text-[#111833]">Pelatihan Dasar SOP</span>
+              <span class="text-xs font-bold text-[#2E7D32]">✓ Lulus (Rp0)</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#F0F7FF] flex items-center justify-between">
+              <span class="font-bold text-[#111833]">BPJS Ketenagakerjaan (BPU)</span>
+              <span class="text-xs font-bold text-[#2E7D32]">✓ Aktif</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[#F0F7FF] flex items-center justify-between">
+              <span class="font-bold text-[#111833]">Jenjang Karier</span>
+              <span class="text-xs font-bold text-[#1C2F74]">Mitra Aktif → Koord. Lapangan</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-[#4E5D78]">Lencana Keahlian Terverifikasi</h3>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-3.5 py-2 rounded-full bg-[#F0F7FF] text-[#111833] text-sm font-bold">🏅 Perbaikan Listrik</span>
+            <span class="px-3.5 py-2 rounded-full bg-[#F0F7FF] text-[#111833] text-sm font-bold">🏅 Antar Cepat &amp; Kurir</span>
+            <span class="px-3.5 py-2 rounded-full bg-[#F0F7FF] text-[#111833] text-sm font-bold">🏅 Bersih-Bersih Kos</span>
+            <span class="px-3.5 py-2 rounded-full bg-[#F0F7FF] text-[#111833] text-sm font-bold">🏅 Belanja Obat</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 4-Tab Bottom App Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none">
+      <div class="w-full max-w-[780px] bg-white/95 backdrop-blur border-t border-[#DCEBFA] grid grid-cols-4 py-2 px-1.5 shadow-[0_-6px_20px_rgba(44,26,18,0.06)] pointer-events-auto">
+        <button data-tab="orders" type="button" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs">
+          <i data-lucide="briefcase" class="w-5 h-5"></i>
+          <span>Orderan</span>
+        </button>
+        <button data-tab="wallet" type="button" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+          <span>Dompet</span>
+        </button>
+        <button data-tab="sop" type="button" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs">
+          <i data-lucide="book-check" class="w-5 h-5"></i>
+          <span>SOP &amp; CS</span>
+        </button>
+        <button data-tab="profile" type="button" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs">
+          <i data-lucide="award" class="w-5 h-5"></i>
+          <span>Profil</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- OTP Modal -->
+  <div id="otp-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-[#111833]">Verifikasi OTP Mitra</h3>
+        <button id="btn-close-otp" type="button" aria-label="Tutup modal OTP" class="p-1.5 rounded-full bg-[#F0F7FF]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-[#4E5D78]">Masuk dengan nomor HP terdaftar Anda untuk keamanan akun mitra.</p>
+      <div class="space-y-3">
+        <input id="otp-phone" type="tel" value="081398765432" class="w-full px-4 py-3.5 rounded-2xl bg-[#F0F7FF] text-base focus:outline-none focus:ring-2 focus:ring-[#377CFD]" />
+        <button id="btn-send-otp" type="button" class="w-full py-3.5 rounded-full bg-[#F0F7FF] hover:bg-[#DCEBFA] font-bold text-sm text-[#161F40]">
+          Kirim Kode OTP (Demo: 123456)
+        </button>
+        <div id="otp-code-section" class="hidden space-y-3">
+          <input id="otp-code" type="text" maxlength="6" placeholder="Masukkan 123456" class="w-full px-4 py-3.5 rounded-2xl bg-[#F0F7FF] text-center tracking-widest font-mono text-lg focus:outline-none focus:ring-2 focus:ring-[#377CFD]" />
+          <button id="btn-verify-otp" type="button" class="w-full py-3.5 rounded-full bg-[#377CFD] hover:bg-[#1C2F74] text-white font-extrabold text-base">
+            Verifikasi Akun Mitra
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-[#111833] text-white text-sm font-bold shadow-xl max-w-md text-center"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEMO_PROOF_SVG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300">' +
+        '<rect width="480" height="300" fill="#F0F7FF"/>' +
+        '<rect x="24" y="24" width="432" height="252" rx="18" fill="#FFFFFF" stroke="#377CFD" stroke-width="3"/>' +
+        '<circle cx="240" cy="118" r="38" fill="#ECFDF5"/>' +
+        '<path d="M222 118 l12 12 l24 -24" fill="none" stroke="#2E7D32" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<text x="240" y="190" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="bold" fill="#161F40">BUKTI PENGERJAAN TUGAS</text>' +
+        '<text x="240" y="218" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#4E5D78">Foto Contoh Terverifikasi • BISA RANCAGE</text>' +
+        '</svg>'
+      );
+
+      const INCOMING_QUEUE = [
+        {
+          id: 'REQ-101',
+          customerName: 'Nadia Putri (Mahasiswi)',
+          category: 'Tugas Keahlian (+10%)',
+          taskName: 'Perbaikan Listrik / Lampu',
+          tierLabel: 'Mudah • 1–2 jam',
+          minFee: 11000,
+          maxFee: 55000,
+          offeredFee: 30000,
+          transportFee: 12000,
+          distanceText: '1,2 km',
+          address: 'Jl. Ir. H. Juanda (Dago), Kos Melati No. 14',
+          coords: [-6.8833, 107.6197],
+          notes: 'Lampu kamar kos berkedip dan stop kontak longgar, tolong bawa obeng tespen.'
+        },
+        {
+          id: 'REQ-102',
+          customerName: 'Ibu Ratna (Keluarga Lansia)',
+          category: 'Tugas Personal',
+          taskName: 'Belanja Obat / Apotek',
+          tierLabel: 'Mudah • 1–2 jam',
+          minFee: 10000,
+          maxFee: 50000,
+          offeredFee: 25000,
+          transportFee: 12000,
+          distanceText: '1,5 km',
+          address: 'Jl. Merdeka No. 28, Kota Bandung',
+          coords: [-6.9039, 107.6186],
+          notes: 'Tolong tebus vitamin & obat flu di apotek terdekat lalu kirim foto struk di chat.'
+        },
+        {
+          id: 'REQ-103',
+          customerName: 'Fajar Ramadhan (Mahasiswa)',
+          category: 'Tugas Personal',
+          taskName: 'Bersih-Bersih Kos / Rumah',
+          tierLabel: 'Sedang • 3–5 jam',
+          minFee: 50000,
+          maxFee: 100000,
+          offeredFee: 70000,
+          transportFee: 15000,
+          distanceText: '2,1 km',
+          address: 'Jl. Ir. Soekarno KM 21, Jatinangor',
+          coords: [-6.9261, 107.7747],
+          notes: 'Sapu, pel kamar kos, bersihkan kamar mandi, dan rapikan rak buku.'
+        }
+      ];
+
+      const PARTNER_QUICK_REPLIES = [
+        'Siap, saya sedang di jalan',
+        'Sudah sampai di depan lokasi',
+        'Ini foto struk / progresnya ya',
+        'Pekerjaan sudah selesai, terima kasih!'
+      ];
+
+      const state = {
+        activeTab: 'orders', // 'orders' | 'wallet' | 'sop' | 'profile'
+        sopSubTab: 'sop', // 'sop' | 'cs'
+        isOnline: true,
+        queueIndex: 0,
+        orderMode: 'incoming', // 'incoming' | 'counter' | 'waiting_buyer' | 'active_job'
+        counterOfferFee: 35000,
+        activeJob: null,
+        jobStage: 0, // 0: Menuju Lokasi, 1: Sedang Dikerjakan, 2: Upload Bukti, 3: Bukti Terkirim
+        partnerProgress: 0.25,
+        proofImageData: '',
+        proofFileName: '',
+        chatMessages: [],
+        csMessages: [
+          { sender: 'cs', text: 'Halo Kang Asep! Ada kendala di lapangan atau pertanyaan soal SOP? Tim CS BISA RANCAGE siap membantu.', time: '09:00' }
+        ],
+        walletAvailable: 345000,
+        walletHeld: 126900,
+        todayEarning: 126900,
+        holdSecondsLeft: 86399,
+        walletHistory: [
+          { title: 'Bersih-Bersih Kos', customer: 'Raka Pratama', total: 87000, net: 78300, status: 'held', time: 'Hari ini, 14:10' },
+          { title: 'Antar Barang / Kurir', customer: 'Dina Sari', total: 54000, net: 48600, status: 'held', time: 'Hari ini, 11:25' },
+          { title: 'Perbaikan Ledeng', customer: 'Pak Hendra', total: 65000, net: 58500, status: 'settled', time: 'Kemarin' }
+        ]
+      };
+
+      let mapInstance = null;
+      let partnerMarker = null;
+      let customerMarker = null;
+      let routeLine = null;
+      let toastTimeout = null;
+
+      function formatRupiah(num) {
+        return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      function getCurrentIncoming() {
+        return INCOMING_QUEUE[state.queueIndex % INCOMING_QUEUE.length];
+      }
+
+      function startHoldCountdown() {
+        setInterval(() => {
+          if (state.holdSecondsLeft > 0) {
+            state.holdSecondsLeft -= 1;
+            const h = String(Math.floor(state.holdSecondsLeft / 3600)).padStart(2, '0');
+            const m = String(Math.floor((state.holdSecondsLeft % 3600) / 60)).padStart(2, '0');
+            const s = String(state.holdSecondsLeft % 60).padStart(2, '0');
+            const el = document.getElementById('wallet-countdown');
+            if (el) el.textContent = `${h}:${m}:${s}`;
+          }
+        }, 1000);
+      }
+
+      function renderHeader() {
+        const toggleBtn = document.getElementById('btn-toggle-online');
+        const knob = document.getElementById('online-knob');
+        const label = document.getElementById('online-status-label');
+        const desc = document.getElementById('online-status-desc');
+
+        toggleBtn.className = 'relative w-14 h-8 rounded-full transition-colors flex items-center px-1 ' + (
+          state.isOnline ? 'bg-[#2E7D32]' : 'bg-white/25'
+        );
+        knob.className = 'w-6 h-6 rounded-full bg-white shadow transform transition-transform ' + (
+          state.isOnline ? 'translate-x-6' : 'translate-x-0'
+        );
+        label.innerHTML = state.isOnline
+          ? '<span class="w-2 h-2 rounded-full bg-[#6EE7B7] pulse-dot"></span><span>Aktif Terima Order</span>'
+          : '<span class="w-2 h-2 rounded-full bg-white/50"></span><span>Istirahat (Offline)</span>';
+        desc.textContent = state.isOnline
+          ? 'Menerima pesanan sekitar Bandung & Jatinangor'
+          : 'Anda tidak menerima order masuk sementara';
+
+        document.getElementById('header-today-earning').textContent = formatRupiah(state.todayEarning);
+      }
+
+      function renderOrdersTab() {
+        const offlineEl = document.getElementById('offline-state');
+        const incEl = document.getElementById('incoming-order-view');
+        const actEl = document.getElementById('active-job-view');
+
+        if (!state.isOnline && state.orderMode !== 'active_job') {
+          offlineEl.classList.remove('hidden');
+          incEl.classList.add('hidden');
+          actEl.classList.add('hidden');
+          return;
+        }
+
+        offlineEl.classList.add('hidden');
+        const isActiveJob = state.orderMode === 'active_job' && state.activeJob;
+        incEl.classList.toggle('hidden', isActiveJob);
+        actEl.classList.toggle('hidden', !isActiveJob);
+
+        if (!isActiveJob) {
+          const req = getCurrentIncoming();
+          const total = req.offeredFee + req.transportFee;
+          const cut = Math.round(total * 0.10);
+          const net = total - cut;
+
+          document.getElementById('order-queue-count').textContent = `${INCOMING_QUEUE.length} order sekitar Anda`;
+          document.getElementById('inc-cat-badge').textContent = req.category;
+          document.getElementById('inc-tier-badge').textContent = req.tierLabel;
+          document.getElementById('inc-task-name').textContent = req.taskName;
+          document.getElementById('inc-customer-info').textContent = `Pemesan: ${req.customerName}`;
+          document.getElementById('inc-distance').textContent = req.distanceText;
+          document.getElementById('inc-address').textContent = req.address;
+          document.getElementById('inc-notes').textContent = req.notes;
+          document.getElementById('inc-total-gmv').textContent = formatRupiah(total);
+          document.getElementById('inc-partner-net').textContent = formatRupiah(net);
+
+          const isCounter = state.orderMode === 'counter';
+          const isWaiting = state.orderMode === 'waiting_buyer';
+          document.getElementById('counter-offer-panel').classList.toggle('hidden', !isCounter);
+          document.getElementById('waiting-buyer-panel').classList.toggle('hidden', !isWaiting);
+          document.getElementById('incoming-action-buttons').classList.toggle('hidden', isCounter || isWaiting);
+
+          if (isCounter) {
+            const slider = document.getElementById('partner-counter-slider');
+            slider.min = String(req.minFee);
+            slider.max = String(req.maxFee);
+            slider.value = String(state.counterOfferFee);
+            const newTotal = state.counterOfferFee + req.transportFee;
+            const newNet = newTotal - Math.round(newTotal * 0.10);
+            document.getElementById('partner-counter-display').textContent = formatRupiah(state.counterOfferFee);
+            document.getElementById('counter-net-preview').textContent = formatRupiah(newNet);
+            document.getElementById('counter-range-text').textContent = `${formatRupiah(req.minFee)}–${formatRupiah(req.maxFee)}`;
+          }
+
+          if (isWaiting) {
+            const newTotal = state.counterOfferFee + req.transportFee;
+            document.getElementById('waiting-buyer-desc').textContent =
+              `Anda mengajukan harga balik jasa ${formatRupiah(state.counterOfferFee)} (Total pelanggan ${formatRupiah(newTotal)}) ke ${req.customerName}.`;
+          }
+        } else {
+          renderActiveJob();
+        }
+      }
+
+      function startActiveJob(req, agreedFee) {
+        const total = agreedFee + req.transportFee;
+        const net = total - Math.round(total * 0.10);
+        state.activeJob = { ...req, agreedFee, total, net };
+        state.orderMode = 'active_job';
+        state.jobStage = 0;
+        state.partnerProgress = 0.25;
+        state.proofImageData = '';
+        state.proofFileName = '';
+        state.chatMessages = [
+          { sender: 'customer', text: `Halo Kang Asep! Saya tunggu di ${req.address} ya.`, time: new Date().toTimeString().slice(0, 5) }
+        ];
+        renderAll();
+      }
+
+      function initOrUpdatePartnerMap() {
+        if (!state.activeJob) return;
+        const custLatLng = state.activeJob.coords;
+        const startLatLng = [custLatLng[0] + 0.01, custLatLng[1] - 0.011];
+        const curLatLng = [
+          startLatLng[0] + (custLatLng[0] - startLatLng[0]) * state.partnerProgress,
+          startLatLng[1] + (custLatLng[1] - startLatLng[1]) * state.partnerProgress
+        ];
+
+        const mapEl = document.getElementById('partner-gps-map');
+        if (!mapInstance && typeof L !== 'undefined') {
+          mapInstance = L.map(mapEl, { zoomControl: false }).setView(custLatLng, 14);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 18
+          }).addTo(mapInstance);
+        }
+
+        if (mapInstance) {
+          setTimeout(() => mapInstance.invalidateSize(), 120);
+          if (customerMarker) mapInstance.removeLayer(customerMarker);
+          if (partnerMarker) mapInstance.removeLayer(partnerMarker);
+          if (routeLine) mapInstance.removeLayer(routeLine);
+
+          customerMarker = L.circleMarker(custLatLng, { radius: 10, fillColor: '#161F40', color: '#FFFFFF', weight: 3, fillOpacity: 1 })
+            .addTo(mapInstance).bindPopup(`<strong>${state.activeJob.customerName}</strong>`);
+          partnerMarker = L.circleMarker(curLatLng, { radius: 10, fillColor: '#377CFD', color: '#FFFFFF', weight: 3, fillOpacity: 1 })
+            .addTo(mapInstance).bindPopup('<strong>Posisi Anda (Mitra)</strong>');
+          routeLine = L.polyline([curLatLng, custLatLng], { color: '#377CFD', weight: 4, dashArray: '8, 8' }).addTo(mapInstance);
+          mapInstance.fitBounds([curLatLng, custLatLng], { padding: [45, 45] });
+        }
+      }
+
+      function renderActiveJob() {
+        const job = state.activeJob;
+        const mapStageEl = document.getElementById('active-map-stage');
+        const proofEl = document.getElementById('proof-upload-view');
+        const doneEl = document.getElementById('proof-done-view');
+
+        mapStageEl.classList.toggle('hidden', state.jobStage >= 2);
+        proofEl.classList.toggle('hidden', state.jobStage !== 2);
+        doneEl.classList.toggle('hidden', state.jobStage !== 3);
+
+        if (state.jobStage < 2) {
+          document.getElementById('active-job-title').textContent = `${job.taskName} (${job.tierLabel})`;
+          document.getElementById('active-job-customer').textContent = `${job.customerName} • ${job.address}`;
+          document.getElementById('active-job-net').textContent = formatRupiah(job.net);
+
+          document.getElementById('job-stage-pill').textContent =
+            state.jobStage === 0 ? 'Menuju Lokasi Pelanggan' : 'Sedang Mengerjakan Tugas';
+          document.getElementById('btn-advance-job-label').textContent =
+            state.jobStage === 0 ? 'Saya Sudah Tiba & Mulai Kerjakan' : 'Selesai Kerjakan → Unggah Bukti Tugas';
+
+          renderPartnerChat();
+          initOrUpdatePartnerMap();
+        } else if (state.jobStage === 2) {
+          document.getElementById('proof-job-name').textContent = `${job.taskName} (${job.tierLabel})`;
+          document.getElementById('proof-job-cust').textContent = `${job.customerName} • ${job.address}`;
+          document.getElementById('proof-job-net').textContent = formatRupiah(job.net);
+
+          const hasImg = Boolean(state.proofImageData);
+          document.getElementById('proof-preview-wrap').classList.toggle('hidden', !hasImg);
+          document.getElementById('proof-placeholder').classList.toggle('hidden', hasImg);
+          if (hasImg) {
+            document.getElementById('proof-preview-img').src = state.proofImageData;
+            document.getElementById('proof-file-label').textContent = `Foto siap dikirim: ${state.proofFileName}`;
+          }
+        } else if (state.jobStage === 3) {
+          document.getElementById('proof-done-desc').textContent =
+            `Pendapatan ${formatRupiah(job.net)} untuk tugas "${job.taskName}" telah dicatat ke Dompet Gaji (Verifikasi 1 × 24 jam).`;
+          const wrap = document.getElementById('proof-done-thumb-wrap');
+          wrap.classList.toggle('hidden', !state.proofImageData);
+          if (state.proofImageData) {
+            document.getElementById('proof-done-thumb').src = state.proofImageData;
+          }
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      function renderPartnerChat() {
+        const box = document.getElementById('partner-chat-messages');
+        box.innerHTML = state.chatMessages.map(m => {
+          const isMe = m.sender === 'partner';
+          return `
+            <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+              <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-sm ${
+                isMe ? 'bg-[#161F40] text-white rounded-br-sm' : 'bg-white text-[#111833] rounded-bl-sm shadow-sm'
+              }">
+                <div>${m.text}</div>
+                <div class="text-[10px] mt-1 opacity-70 text-right">${m.time}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+
+        document.getElementById('partner-quick-replies').innerHTML = PARTNER_QUICK_REPLIES.map(txt => `
+          <button type="button" data-pqr="${txt}" class="pqr-btn px-3 py-1.5 rounded-full bg-[#F0F7FF] hover:bg-[#DCEBFA] text-xs font-semibold text-[#161F40]">${txt}</button>
+        `).join('');
+      }
+
+      function sendPartnerChat(text) {
+        const clean = text.trim();
+        if (!clean) return;
+        state.chatMessages.push({ sender: 'partner', text: clean, time: new Date().toTimeString().slice(0, 5) });
+        renderPartnerChat();
+        setTimeout(() => {
+          state.chatMessages.push({ sender: 'customer', text: 'Baik Kang, terima kasih kabarnya!', time: new Date().toTimeString().slice(0, 5) });
+          if (state.orderMode === 'active_job' && state.jobStage < 2) renderPartnerChat();
+        }, 700);
+      }
+
+      function renderSopCsTab() {
+        const isSop = state.sopSubTab === 'sop';
+        document.getElementById('subtab-sop').className = 'py-2.5 px-4 rounded-full text-sm font-bold transition text-center ' + (
+          isSop ? 'bg-[#161F40] text-white shadow-sm' : 'text-[#4E5D78] hover:text-[#111833]'
+        );
+        document.getElementById('subtab-cs').className = 'py-2.5 px-4 rounded-full text-sm font-bold transition text-center ' + (
+          !isSop ? 'bg-[#161F40] text-white shadow-sm' : 'text-[#4E5D78] hover:text-[#111833]'
+        );
+
+        document.getElementById('sop-content').classList.toggle('hidden', !isSop);
+        document.getElementById('cs-content').classList.toggle('hidden', isSop);
+
+        if (!isSop) {
+          const box = document.getElementById('cs-chat-box');
+          box.innerHTML = state.csMessages.map(m => {
+            const isMe = m.sender === 'partner';
+            return `
+              <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[84%] px-3.5 py-2.5 rounded-2xl text-sm ${
+                  isMe ? 'bg-[#161F40] text-white rounded-br-sm' : 'bg-white text-[#111833] rounded-bl-sm shadow-sm'
+                }">
+                  <div>${m.text}</div>
+                  <div class="text-[10px] mt-1 opacity-70 text-right">${m.time}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+          box.scrollTop = box.scrollHeight;
+        }
+      }
+
+      function sendCsMessage(text) {
+        const clean = text.trim();
+        if (!clean) return;
+        const nowStr = new Date().toTimeString().slice(0, 5);
+        state.csMessages.push({ sender: 'partner', text: clean, time: nowStr });
+        renderSopCsTab();
+        setTimeout(() => {
+          state.csMessages.push({
+            sender: 'cs',
+            text: `Laporan Anda sudah kami terima (#CS-${String(Date.now()).slice(-4)}). Tim Customer Service & Koordinator Lapangan sedang menindaklanjuti.`,
+            time: new Date().toTimeString().slice(0, 5)
+          });
+          if (state.activeTab === 'sop' && state.sopSubTab === 'cs') renderSopCsTab();
+        }, 700);
+      }
+
+      function renderWalletTab() {
+        document.getElementById('wallet-available').textContent = formatRupiah(state.walletAvailable);
+        document.getElementById('wallet-held').textContent = formatRupiah(state.walletHeld);
+        document.getElementById('wallet-history-list').innerHTML = state.walletHistory.map(item => `
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-sm text-[#111833]">${item.title}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  item.status === 'held' ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#ECFDF5] text-[#2E7D32]'
+                }">${item.status === 'held' ? 'Verifikasi 1×24 Jam' : 'Cair ke Saldo'}</span>
+              </div>
+              <div class="text-xs text-[#4E5D78] mt-0.5">${item.customer} • Total Pelanggan ${formatRupiah(item.total)} • ${item.time}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-black text-base text-[#2E7D32]">+${formatRupiah(item.net)}</div>
+              
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderAll() {
+        renderHeader();
+        document.getElementById('tab-orders').classList.toggle('hidden', state.activeTab !== 'orders');
+        document.getElementById('tab-wallet').classList.toggle('hidden', state.activeTab !== 'wallet');
+        document.getElementById('tab-sop').classList.toggle('hidden', state.activeTab !== 'sop');
+        document.getElementById('tab-profile').classList.toggle('hidden', state.activeTab !== 'profile');
+
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          const act = btn.dataset.tab === state.activeTab;
+          btn.className = 'nav-tab-btn flex flex-col items-center gap-0.5 py-1.5 rounded-xl font-bold text-[11px] sm:text-xs transition ' + (
+            act ? 'text-[#377CFD]' : 'text-[#4E5D78] hover:text-[#111833]'
+          );
+        });
+
+        if (state.activeTab === 'orders') renderOrdersTab();
+        if (state.activeTab === 'wallet') renderWalletTab();
+        if (state.activeTab === 'sop') renderSopCsTab();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      // --- Event Listeners ---
+      document.getElementById('btn-close-pwa').addEventListener('click', () => document.getElementById('pwa-banner').classList.add('hidden'));
+      document.getElementById('btn-install-pwa').addEventListener('click', () => showToast('Pasang pintasan lewat menu "Tambahkan ke Layar Utama" browser HP Anda.'));
+
+      document.getElementById('btn-toggle-online').addEventListener('click', () => {
+        state.isOnline = !state.isOnline;
+        renderAll();
+        showToast(state.isOnline ? 'Anda sekarang Aktif menerima order.' : 'Mode Istirahat aktif.');
+      });
+      document.getElementById('btn-go-online-now').addEventListener('click', () => { state.isOnline = true; renderAll(); });
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          renderAll();
+        });
+      });
+
+      document.getElementById('subtab-sop').addEventListener('click', () => { state.sopSubTab = 'sop'; renderSopCsTab(); });
+      document.getElementById('subtab-cs').addEventListener('click', () => { state.sopSubTab = 'cs'; renderSopCsTab(); });
+
+      document.getElementById('cs-quick-topics').addEventListener('click', (e) => {
+        const btn = e.target.closest('.cs-topic-btn');
+        if (btn) sendCsMessage(btn.dataset.cs);
+      });
+      document.getElementById('cs-chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('cs-chat-input');
+        sendCsMessage(input.value);
+        input.value = '';
+      });
+
+      document.getElementById('btn-accept-order').addEventListener('click', () => {
+        const req = getCurrentIncoming();
+        startActiveJob(req, req.offeredFee);
+        showToast('Order diterima! Segera menuju lokasi pelanggan.');
+      });
+
+      document.getElementById('btn-open-counter').addEventListener('click', () => {
+        const req = getCurrentIncoming();
+        state.counterOfferFee = Math.min(req.maxFee, req.offeredFee + 5000);
+        state.orderMode = 'counter';
+        renderOrdersTab();
+      });
+      document.getElementById('partner-counter-slider').addEventListener('input', (e) => {
+        state.counterOfferFee = Number(e.target.value);
+        renderOrdersTab();
+      });
+      document.getElementById('btn-cancel-counter').addEventListener('click', () => { state.orderMode = 'incoming'; renderOrdersTab(); });
+      document.getElementById('btn-send-counter').addEventListener('click', () => {
+        state.orderMode = 'waiting_buyer';
+        renderOrdersTab();
+        showToast('Harga balik dikirim ke pembeli!');
+      });
+      document.getElementById('btn-sim-buyer-yes').addEventListener('click', () => {
+        const req = getCurrentIncoming();
+        startActiveJob(req, state.counterOfferFee);
+        showToast('Pembeli menyetujui harga balik Anda!');
+      });
+      document.getElementById('btn-sim-buyer-no').addEventListener('click', () => {
+        state.orderMode = 'incoming';
+        state.queueIndex += 1;
+        renderOrdersTab();
+        showToast('Pembeli menolak harga balik. Menampilkan orderan berikutnya...');
+      });
+      document.getElementById('btn-reject-order').addEventListener('click', () => {
+        state.orderMode = 'incoming';
+        state.queueIndex += 1;
+        renderOrdersTab();
+        showToast('Order ditolak & dilempar ke mitra lain.');
+      });
+
+      document.getElementById('btn-sim-drive').addEventListener('click', () => {
+        state.partnerProgress = Math.min(1, Number((state.partnerProgress + 0.35).toFixed(2)));
+        initOrUpdatePartnerMap();
+        if (state.partnerProgress >= 0.95) showToast('GPS menunjukkan Anda telah tiba di lokasi!');
+      });
+
+      document.getElementById('btn-advance-job-stage').addEventListener('click', () => {
+        if (state.jobStage === 0) {
+          state.jobStage = 1;
+          state.partnerProgress = 1;
+          renderActiveJob();
+          showToast('Status: Sedang mengerjakan tugas.');
+        } else if (state.jobStage === 1) {
+          state.jobStage = 2;
+          renderActiveJob();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      // Proof Upload Handlers
+      document.getElementById('btn-back-to-job').addEventListener('click', () => {
+        state.jobStage = 1;
+        renderActiveJob();
+      });
+
+      document.getElementById('proof-file-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.proofImageData = ev.target.result;
+          state.proofFileName = file.name;
+          renderActiveJob();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('btn-use-demo-photo').addEventListener('click', () => {
+        state.proofImageData = DEMO_PROOF_SVG;
+        state.proofFileName = 'bukti_tugas_bisa_rancage.jpg';
+        renderActiveJob();
+        showToast('Foto bukti contoh terlampir.');
+      });
+
+      document.getElementById('proof-upload-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.proofImageData) {
+          showToast('Mohon pilih foto bukti pengerjaan (atau klik Gunakan Foto Contoh).');
+          return;
+        }
+        const job = state.activeJob;
+        state.walletHeld += job.net;
+        state.todayEarning += job.net;
+        state.walletHistory.unshift({
+          title: job.taskName,
+          customer: job.customerName,
+          total: job.total,
+          net: job.net,
+          status: 'held',
+          time: 'Baru saja • Bukti terlampir'
+        });
+        state.jobStage = 3;
+        renderHeader();
+        renderActiveJob();
+        showToast(`Bukti terkirim! +${formatRupiah(job.net)} masuk Dompet Gaji.`);
+      });
+
+      document.getElementById('btn-view-wallet-after-job').addEventListener('click', () => {
+        state.orderMode = 'incoming';
+        state.activeJob = null;
+        state.queueIndex += 1;
+        state.activeTab = 'wallet';
+        renderAll();
+      });
+
+      document.getElementById('btn-next-order-after-proof').addEventListener('click', () => {
+        state.orderMode = 'incoming';
+        state.activeJob = null;
+        state.queueIndex += 1;
+        renderAll();
+      });
+
+      document.getElementById('partner-quick-replies').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pqr-btn');
+        if (btn) sendPartnerChat(btn.dataset.pqr);
+      });
+      document.getElementById('partner-chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('partner-chat-input');
+        sendPartnerChat(input.value);
+        input.value = '';
+      });
+
+      document.getElementById('btn-withdraw').addEventListener('click', () => {
+        if (state.walletAvailable <= 0) { showToast('Saldo siap tarik sedang Rp0.'); return; }
+        const amt = state.walletAvailable;
+        state.walletAvailable = 0;
+        renderWalletTab();
+        showToast(`Penarikan ${formatRupiah(amt)} sedang diproses!`);
+      });
+
+      // OTP Modal
+      document.getElementById('btn-otp-open').addEventListener('click', () => document.getElementById('otp-modal').classList.remove('hidden'));
+      document.getElementById('btn-close-otp').addEventListener('click', () => document.getElementById('otp-modal').classList.add('hidden'));
+      document.getElementById('btn-send-otp').addEventListener('click', () => {
+        document.getElementById('otp-code-section').classList.remove('hidden');
+        showToast('Kode OTP demo: 123456');
+      });
+      document.getElementById('btn-verify-otp').addEventListener('click', () => {
+        const code = document.getElementById('otp-code').value.trim();
+        if (code.length < 4) { showToast('Masukkan kode OTP 6 digit (123456).'); return; }
+        document.getElementById('otp-modal').classList.add('hidden');
+        showToast('Akun Mitra berhasil diverifikasi via OTP.');
+      });
+
+      startHoldCountdown();
+      renderAll();
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

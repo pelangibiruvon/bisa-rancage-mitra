@@ -1,0 +1,10 @@
+{
+  "name": "BISA RANCAGE — Mitra (Sukang & Suteh)",
+  "short_name": "Mitra Rancage",
+  "description": "Portal web khusus Mitra Sukang & Suteh BISA RANCAGE.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#161F40",
+  "lang": "id"
+}
